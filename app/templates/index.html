@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <title>StockLite</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { border-bottom: 1px solid #ddd; padding: .5rem; text-align: left; }
+    tr.low td { background: #fde8e8; }
+    form { display: flex; gap: .5rem; flex-wrap: wrap; }
+    input { padding: .4rem; }
+    .ver { color: #888; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <h1>StockLite <span class="ver">v{{ version }}</span></h1>
+  <form id="f">
+    <input name="sku" placeholder="Cikkszám" required>
+    <input name="name" placeholder="Megnevezés" required>
+    <input name="quantity" type="number" min="0" placeholder="Készlet" value="0">
+    <input name="min_quantity" type="number" min="0" placeholder="Min. készlet" value="0">
+    <button>Új termék</button>
+  </form>
+  <p id="msg"></p>
+  <table>
+    <thead><tr><th>Cikkszám</th><th>Megnevezés</th><th>Készlet</th><th>Min.</th><th>Mozgás</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+<script>
+const msg = t => document.getElementById('msg').textContent = t;
+async function load() {
+  const items = await (await fetch('/api/products')).json();
+  document.getElementById('rows').innerHTML = items.map(p => `
+    <tr class="${p.low_stock ? 'low' : ''}">
+      <td>${p.sku}</td><td>${p.name}</td><td>${p.quantity}</td><td>${p.min_quantity}</td>
+      <td><button onclick="move(${p.id},1)">+1</button> <button onclick="move(${p.id},-1)">-1</button></td>
+    </tr>`).join('');
+}
+async function move(id, delta) {
+  const r = await fetch(`/api/products/${id}/movements`, {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({delta})});
+  if (!r.ok) msg((await r.json()).error); else msg('');
+  load();
+}
+document.getElementById('f').onsubmit = async e => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target));
+  const r = await fetch('/api/products', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  if (!r.ok) msg((await r.json()).error); else { msg('Mentve'); e.target.reset(); }
+  load();
+};
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+services:
+  stocklite:
+    image: ${IMAGE}:${IMAGE_TAG:-latest}
+    container_name: stocklite
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:8000"
+    volumes:
+      - stocklite-data:/data
+
+volumes:
+  stocklite-data:
